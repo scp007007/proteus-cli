@@ -16,6 +16,7 @@ def default_pds_executable():
     if local:
         candidates.append(Path(local) / "Programs" / "Labcenter Electronics" / "Proteus 9 Professional" / "Bin" / "PDS.exe")
     candidates.extend([
+        Path(r"C:\Program Files\Labcenter Electronics\Proteus 9 Professional\Bin\PDS.exe"),
         Path(r"C:\Program Files (x86)\Labcenter Electronics\Proteus 8 Professional\BIN\PDS.EXE"),
         Path(r"C:\Program Files\Labcenter Electronics\Proteus 8 Professional\BIN\PDS.EXE"),
         Path(r"D:\Proteus\BIN\PDS.EXE"),

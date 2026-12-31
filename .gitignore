@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv*/
+temp/
+*.workspace
+*.pdsprj
+*.sdf
+*.hex
+*.log
+*.zip
+Project Backups/
+.env

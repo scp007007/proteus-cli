@@ -17,6 +17,7 @@ def _default_library_root():
     if local:
         candidates.append(Path(local) / "Labcenter Electronics" / "Proteus 9 Professional" / "Library")
     candidates.extend([
+        Path(r"C:\ProgramData\Labcenter Electronics\Proteus 9 Professional\Library"),
         Path(r"C:\ProgramData\Labcenter Electronics\Proteus 8 Professional\LIBRARY"),
         Path(r"C:\ProgramData\program\LIBRARY"),
     ])

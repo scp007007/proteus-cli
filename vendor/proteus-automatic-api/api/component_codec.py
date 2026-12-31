@@ -25,6 +25,7 @@ def _default_source():
     if local:
         candidates.append(Path(local) / "Labcenter Electronics" / "Proteus 9 Professional" / "Samples" / "Graph Based Simulation" / "Rescap.pdsprj")
     candidates.extend([
+        Path(r"C:\ProgramData\Labcenter Electronics\Proteus 9 Professional\Samples\Graph Based Simulation\Rescap.pdsprj"),
         Path(r"C:\ProgramData\Labcenter Electronics\Proteus 8 Professional\SAMPLES\Graph Based Simulation\Rescap.pdsprj"),
         Path(r"C:\ProgramData\program\SAMPLES\Graph Based Simulation\Rescap.pdsprj"),
     ])
@@ -470,21 +471,32 @@ class Circuit:
             package = metadata['package']
             _need(package in metadata['pinouts'], 'Missing pin mapping for the selected package')
             mapping, power_pins, physical, common, units = {}, set(), set(), set(), 0
+            power_pads = {}
             for line in metadata['pinouts'][package]:
-                if re.fullmatch(r'\{ELEMENTS\s*=\s*1\}', line):
+                if re.fullmatch(r'\{?ELEMENTS\s*=\s*1\}?', line):
                     units += 1
                     continue
-                group = re.fullmatch(r'\{COMMON\s*=\s*([^{}]+)\}', line)
+                group = re.fullmatch(r'\{?COMMON\s*=\s*([^{}]+)\}?', line)
                 if group:
                     names = [value.strip() for value in group[1].split(',')]
                     _need(not common and all(names) and len(set(names)) == len(names),
                           'Duplicate or invalid common-pin declaration')
                     common = set(names)
                     continue
-                pin_entry = re.fullmatch(r'\{(?:PIN\s+"([^"{}]+)"|PP\s+\(([^(){}]+)\))\s*=\s*'
-                                         r'([A-Za-z0-9]+(?:/[A-Za-z0-9]+)*|\*)\}', line)
-                _need(pin_entry is not None, f'Unsupported single-unit package mapping: {line}')
-                logical, hidden, numbers = pin_entry.groups()
+                pin_entry = re.fullmatch(r'\{?(PIN|PP|OP|IP|IO)\s+(?:"([^"{}]+)"|\(([^(){}]+)\))\s*=\s*'
+                                         r'([A-Za-z0-9]+(?:/[A-Za-z0-9]+)*|\*)\}?', line)
+                if pin_entry is None:
+                    _need(re.fullmatch(r'\{?GATESWAP\s*=\s*\w+\}?', line),
+                          f'Unsupported single-unit package mapping: {line}')
+                    continue
+                prefix, quoted, paren, numbers = pin_entry.groups()
+                if prefix == 'PP':
+                    logical, hidden = None, paren
+                else:
+                    logical, hidden = quoted, None
+                if numbers != '*' and re.search(r'[/-]', numbers):
+                    _need('/' in numbers and '-' not in numbers,
+                          f'Unsupported pad grouping: {numbers}')
                 pin_name = logical or hidden
                 _need(pin_name not in mapping and pin_name not in power_pins,
                       f'Duplicate package pin mapping: {pin_name}')
@@ -496,10 +508,18 @@ class Circuit:
                     mapping[logical] = numbers
                 else:
                     power_pins.add(hidden)
+                    power_pads[hidden] = numbers
+            # power pins that are drawn on the symbol still need pad numbers
+            for hidden in list(power_pins):
+                if any(pin[0] == hidden for pin in pins):
+                    mapping[hidden] = power_pads[hidden]
             _need(units == 1 and common <= mapping.keys() | power_pins,
                   'Unsupported package units or common pins')
-            _need(len(mapping) == len(pins) and set(mapping) == {pin[0] for pin in pins},
-                  'Package mapping does not match the symbol pins')
+            sym_names = {pin[0] for pin in pins}
+            _need(len(mapping) == len(pins) and set(mapping) == sym_names,
+                  'Package mapping does not match the symbol pins: '
+                  f'mapping_only={sorted(set(mapping) - sym_names)}, '
+                  f'symbol_only={sorted(sym_names - set(mapping))}')
             # Graphic numbers may be reused annotations. CDB pin fields must use
             # the selected package's mapping, including grouped pads and '*'.
             pins = [(logical, mapping[logical]) for logical, _ in pins]
@@ -594,11 +614,16 @@ class Circuit:
 
     def _endpoint(self, endpoint):
         """Resolve a logical pin name or an unambiguous physical pin number."""
+        original = endpoint if isinstance(endpoint, str) else None
         if isinstance(endpoint, str):
             endpoint = endpoint.rsplit('.', 1)
         _need(isinstance(endpoint, (tuple, list)) and len(endpoint) == 2
               and all(isinstance(value, str) and value for value in endpoint), 'Use REF.PIN or (ref, pin)')
         ref, pin = endpoint
+        if (original is not None and '.' in original
+                and not any(part['ref'] == ref for part in self._parts)):
+            # pin names may contain dots (8051 "P1.0"): split at the first dot instead
+            ref, pin = original.split('.', 1)
         _need(any(part['ref'] == ref for part in self._parts), 'Unknown component in connection')
         pins = self._template(self._parts[self._index(ref)])['pins']
         if pin not in {name for name, _ in pins}:
