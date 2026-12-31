@@ -10,3 +10,7 @@ temp/
 *.zip
 Project Backups/
 .env
+
+# Only the verified example project and firmware are tracked.
+!examples/digital-clock/clock.pdsprj
+!examples/digital-clock/clock.hex

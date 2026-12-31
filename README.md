@@ -20,9 +20,17 @@ python smoke_test.py
 
 Check that library_exists, template_exists and pds_exists are true. The smoke test creates a temporary project and connects one data pin. It does not launch the GUI.
 
+## 51 数字时钟 · Digital clock
+
+[打开示例与使用说明](examples/digital-clock/README.md) · [View project files](examples/digital-clock/)
+
+用 AT89C52 驱动 1602 LCD，按 SW1 调小时、SW2 调分钟。下载整个仓库后，在 Proteus 9 中打开 `examples/digital-clock/clock.pdsprj`，点击 **Run**。同目录已附编译好的固件。
+
+[![Proteus 9 数字时钟仿真，LCD 显示 01:01:12](examples/digital-clock/screenshots/full_minute.png)](examples/digital-clock/README.md)
+
 ## 创建电路 · Offline example
 
-Use a fresh filename. Editing commands write to the project, so work on a copy. This example demonstrates a single connection, not a complete running clock.
+Use a fresh filename. Editing commands write to the project, so work on a copy. This short example connects one data pin. The digital clock above includes the complete circuit and firmware.
 
 ```powershell
 .\proteus.cmd create demo.pdsprj
